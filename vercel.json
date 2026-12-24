@@ -28,7 +28,7 @@
   ],
   "functions": {
     "api/vercel.js": {
-      "includeFiles": "{wp/**,node_modules/serverlesswp/php-files/**}",
+      "includeFiles": "{wp/*,wp/!(wp-content)/**,wp/wp-content/*,wp/wp-content/!(uploads)/**,wp/wp-content/uploads/*,wp/wp-content/uploads/!(demo)/**,node_modules/serverlesswp/php-files/**}",
       "maxDuration": 60
     }
   },

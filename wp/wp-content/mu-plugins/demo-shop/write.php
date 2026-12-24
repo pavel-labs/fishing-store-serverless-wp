@@ -2,8 +2,8 @@
 /**
  * Writing many rows with few statements. The database is a network trip away,
  * and WooCommerce's own classes need over a hundred trips per product: that is
- * fine for one, but not for a whole shop. tests/demo-shop.php checks that the
- * rows are the ones those classes would have written.
+ * fine for one, but not for a whole shop. The rows are the ones those classes
+ * would have written.
  */
 
 defined( 'ABSPATH' ) || exit;

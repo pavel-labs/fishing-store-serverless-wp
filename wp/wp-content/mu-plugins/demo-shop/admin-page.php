@@ -51,8 +51,8 @@ $fss_own    = (int) wp_count_posts( 'product' )->publish + (int) wp_count_posts(
 			<?php if ( $fss_own ) : ?>
 				<p>
 					<label>
-						<input type="checkbox" data-hide />
-						Hide the <?php echo esc_html( number_format_i18n( $fss_own ) ); ?> products and articles that are here now, until the demo content is removed
+						<input type="checkbox" data-hide checked />
+						Hide the <?php echo esc_html( number_format_i18n( $fss_own ) ); ?> products and articles that are here now, so that only the demo shop shows. They come back when it is removed.
 					</label>
 				</p>
 			<?php endif; ?>
