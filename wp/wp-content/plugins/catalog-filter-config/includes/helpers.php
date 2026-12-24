@@ -52,12 +52,12 @@ function cfc_resolve_attribute_options( string $taxonomy, int $category_id ): ar
         return [];
     }
 
+    // In the order set for the attribute under Products → Attributes, so that
+    // sizes read from small to large.
     $terms = get_terms( [
         'taxonomy'   => $taxonomy,
         'hide_empty' => true,
         'object_ids' => $product_ids,
-        'orderby'    => 'count',
-        'order'      => 'DESC',
     ] );
 
     if ( is_wp_error( $terms ) || empty( $terms ) ) {

@@ -2,7 +2,7 @@
 /**
  * Plugin Name:  Product Questions
  * Description:  Q&A for products: customers ask questions, managers answer.
- *               REST API: GET/POST /wp-json/fishing/v1/questions
+ *               REST API: GET/POST /wp-json/store/v1/questions
  *               Answers are posted via WP Admin → WooCommerce → Product Questions.
  * Version:      1.0.0
  * Requires at least: 6.4

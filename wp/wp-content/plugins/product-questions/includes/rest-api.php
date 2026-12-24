@@ -3,8 +3,8 @@ if ( ! defined( 'ABSPATH' ) ) exit;
 
 add_action( 'rest_api_init', function (): void {
 
-    // GET /fishing/v1/questions?product_id=123&page=1&per_page=10
-    register_rest_route( 'fishing/v1', '/questions', [
+    // GET /store/v1/questions?product_id=123&page=1&per_page=10
+    register_rest_route( 'store/v1', '/questions', [
         'methods'             => 'GET',
         'callback'            => 'pq_rest_get_questions',
         'permission_callback' => '__return_true',
@@ -15,15 +15,15 @@ add_action( 'rest_api_init', function (): void {
         ],
     ] );
 
-    // POST /fishing/v1/questions — guest or authenticated user
-    register_rest_route( 'fishing/v1', '/questions', [
+    // POST /store/v1/questions — guest or authenticated user
+    register_rest_route( 'store/v1', '/questions', [
         'methods'             => 'POST',
         'callback'            => 'pq_rest_submit_question',
         'permission_callback' => '__return_true',
     ] );
 
-    // PUT /fishing/v1/questions/{id}/answer — manager only
-    register_rest_route( 'fishing/v1', '/questions/(?P<id>\d+)/answer', [
+    // PUT /store/v1/questions/{id}/answer — manager only
+    register_rest_route( 'store/v1', '/questions/(?P<id>\d+)/answer', [
         'methods'             => 'PUT',
         'callback'            => 'pq_rest_answer_question',
         'permission_callback' => function (): bool {
