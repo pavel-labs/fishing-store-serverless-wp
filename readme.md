@@ -19,6 +19,8 @@ The WooCommerce backend for the [Angler's Paradise](https://fishing-store.vercel
 | `wp/` | WordPress core, plus the plugins and themes that ship with the deployment |
 | `wp/wp-config.php` | Reads database credentials from `$_ENV`; forces HTTPS and derives `WP_HOME` from the request host |
 | `wp/wp-content/mu-plugins/headless-only.php` | Redirects public front-end requests to the storefront |
+| `wp/wp-content/mu-plugins/contact-messages.php` | Keeps what customers send through the storefront's forms (**Messages** in wp-admin) and forwards it by e-mail |
+| `wp/wp-content/mu-plugins/smtp-mail.php` | Sends all WordPress mail through an SMTP mailbox, once one is set up |
 | `api/vercel.js` → `api/index.js` | Request handler; everything that is not a static asset goes here |
 | `util/storage.js` | Picks the database backend from the environment |
 | `vercel.json` | Routing, caching and the function region |
@@ -34,13 +36,13 @@ Adding or updating one means committing it, not clicking in the dashboard — `D
 
 Push to `main`. Vercel runs `npm ci` to install dependencies and the verified PHP runtime, and validates the bundled PHP before packaging the function.
 
-Environment variables (`DATABASE`, `USERNAME`, `PASSWORD`, `HOST`) are set in the Vercel dashboard and **only take effect on a new deployment**. Setup details are in [Setting up from scratch](docs/MIGRATION.md#setting-up-from-scratch).
+Environment variables (`DATABASE`, `USERNAME`, `PASSWORD`, `HOST`) are set in the Vercel dashboard and **only take effect on a new deployment**. Setup details are in [Setting up from scratch](docs/MIGRATION.md#setting-up-from-scratch); the mailbox has [its own variables](docs/MIGRATION.md#3-mail).
 
 ## Two things that will bite you
 
 **Put the function in the same region as the database.** `vercel.json` pins `fra1` to match TiDB in `eu-central-1`. Getting this wrong cost 7 seconds per page — see [Performance](docs/MIGRATION.md#performance).
 
-**There is no mail and no writable filesystem.** Password reset e-mails never arrive, and media uploaded through wp-admin disappears. Both have workarounds in [Troubleshooting](docs/MIGRATION.md#troubleshooting).
+**There is no mail program and no writable filesystem.** WordPress sends nothing (password resets, order e-mails, copies of customers' messages) until a mailbox is [set up in Vercel](docs/MIGRATION.md#3-mail), and media uploaded through wp-admin disappears, see [Troubleshooting](docs/MIGRATION.md#troubleshooting).
 
 ## Migrating this site somewhere else
 
