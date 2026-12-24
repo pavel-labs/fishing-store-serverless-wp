@@ -23,6 +23,7 @@ The WooCommerce backend for the [Angler's Paradise](https://fishing-store.vercel
 | `wp/wp-content/mu-plugins/smtp-mail.php` | Sends all WordPress mail through an SMTP mailbox, once one is set up |
 | `wp/wp-content/mu-plugins/demo-shop.php` | Fills the shop with demo content and takes it out again (**Demo shop** in wp-admin), see [Demo content](#demo-content) |
 | `wp/wp-content/mu-plugins/category-order.php` | Gives the storefront the departments in the order set in wp-admin |
+| `wp/wp-content/mu-plugins/product-search.php` | Finds products by every word of a search, also by department, brand, size and other attributes |
 | `api/vercel.js` → `api/index.js` | Request handler; everything that is not a static asset goes here |
 | `util/storage.js` | Picks the database backend from the environment |
 | `vercel.json` | Routing, caching and the function region |
