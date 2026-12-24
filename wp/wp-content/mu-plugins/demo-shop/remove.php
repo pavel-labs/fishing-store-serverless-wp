@@ -135,6 +135,12 @@ function fss_demo_remove_terms(): ?array {
 			wc_delete_attribute( $id );
 		}
 	}
+	foreach ( $created['delivery'] ?? array() as $id ) {
+		$zone = WC_Shipping_Zones::get_zone_by( 'instance_id', $id );
+		if ( $zone ) {
+			$zone->delete_shipping_method( $id );
+		}
+	}
 	delete_option( FSS_DEMO_CREATED );
 
 	return null;
