@@ -70,9 +70,7 @@ These follow from running WordPress in a serverless function. Fighting them wast
 
 **Every file in `wp/` is copied to `/tmp` on each cold start.** File count is a direct latency cost. Do not ship plugins "just in case".
 
-**There is no mail.** `wp_mail()` uses PHP `mail()`, and there is no sendmail binary. Password resets, order confirmations and admin notifications silently go nowhere. If you need mail, install an SMTP plugin and configure an external provider.
-
-**Password recovery by e-mail therefore does not work.** Reset passwords directly in the database — see [Resetting a password](#resetting-a-password).
+**There is no mail program.** `wp_mail()` uses PHP `mail()`, which needs a sendmail binary. Until a mailbox is [set up](#3-mail), password resets, order confirmations and admin notifications silently go nowhere, and a password can only be changed in the database — see [Resetting a password](#resetting-a-password).
 
 **`util/upgrade-wp.sh` runs `rm -rf ../wp`.** It rebuilds `wp/` from a fresh WordPress download and will destroy every migrated plugin, theme and upload. Do not run it after a migration without reading it first.
 
@@ -109,11 +107,27 @@ Optional: `TABLE_PREFIX` (defaults to `wp_`), `SKIP_MYSQL_SSL` (leave unset — 
 
 **Environment variables only take effect on a new deployment.** Changing them in the dashboard does nothing until you redeploy.
 
-### 3. Salts
+### 3. Mail
+
+`wp/wp-content/mu-plugins/smtp-mail.php` sends all WordPress mail through a mailbox as soon as these variables exist:
+
+| Name | Value |
+|---|---|
+| `SMTP_HOST` | for example `smtp.gmail.com` |
+| `SMTP_PORT` | `465` (default) or `587`. The connection is always encrypted. Vercel blocks port 25. |
+| `SMTP_USER`, `SMTP_PASSWORD` | the mailbox. Gmail needs an [app password](https://support.google.com/accounts/answer/185833), not the normal one. |
+| `SMTP_FROM` | the address mail is sent from. Defaults to `SMTP_USER`. |
+| `CONTACT_EMAIL` | optional: where copies of customers' messages go. Defaults to the administrator's address in **Settings → General**. |
+
+**From that moment every WordPress e-mail goes out**, also the ones WooCommerce writes to customers about their orders. Switch off what you do not want in **WooCommerce → Settings → Emails** first.
+
+To test it, send a message through the contact form of the storefront and look at **Messages** in wp-admin: the "Copy by e-mail" column says `Sent`, or why not. The message itself is kept in either case.
+
+### 4. Salts
 
 The upstream starter ships eight placeholder salts reading `'put your unique phrase here'`. Every unmodified fork shares them, so anyone can forge auth cookies. Generate real ones and commit them to `wp/wp-config.php` — there is no environment-variable path for salts in this config, so the repository must be private.
 
-### 4. Region
+### 5. Region
 
 Add to `vercel.json`, matching your database region:
 
@@ -121,7 +135,7 @@ Add to `vercel.json`, matching your database region:
 { "regions": ["fra1"] }
 ```
 
-### 5. Deploy
+### 6. Deploy
 
 Import the repository in Vercel, framework preset **Other**. The repository runs `npm ci` to install the verified PHP runtime, validates the installed executable; see [PHP security](PHP-SECURITY.md). Confirm the production branch is the one you expect — otherwise you get a preview deployment and wonder why nothing changed.
 
@@ -349,7 +363,8 @@ Setting `autoload='off'` on options belonging to absent plugins halved the paylo
 | Everything returns 403 with `X-Vercel-Mitigated: challenge` | Vercel Attack Challenge Mode. Browsers solve the JS challenge invisibly; **server-to-server callers cannot** — this breaks a headless frontend completely. | Firewall tab: turn it off, or add a bypass rule for `/wp-json/*` and `/graphql`. |
 | Build fails: `routes[N]` should NOT have additional property | `vercel.json` route objects accept a fixed set of keys. JSON has no comments. | Remove the extra key. |
 | Emoji or non-ASCII text mangled | `DB_CHARSET` is `utf8` (that is utf8mb3) against a `utf8mb4` database. | Set `DB_CHARSET` to `utf8mb4`. |
-| Password reset e-mail never arrives | There is no mail transport. | Reset in the database, or install an SMTP plugin. |
+| Password reset e-mail never arrives | No mailbox is set up. | [Set one up](#3-mail), or reset in the database. |
+| A message shows "Not sent" in **Messages** | No mailbox, or it refused the message; the reason is next to it. | [Mail](#3-mail). Answer the customer by hand: the message is saved. |
 | Uploaded media vanishes after a while | Written to ephemeral `/tmp`. | Commit it, or configure S3 offload. |
 | Site looks fine to you, redirects for everyone else | You are logged in and an exception applies. | Check in a private window. |
 
