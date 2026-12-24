@@ -22,6 +22,7 @@ const FSS_DEMO_FILL = array(
 	'fss_demo_fill_products'   => 'Products, reviews and questions',
 	'fss_demo_fill_articles'   => 'Articles and promotions',
 	'fss_demo_fill_pages'      => 'Pages and coupons',
+	'fss_demo_fill_delivery'   => 'Delivery',
 	'fss_demo_fill_customers'  => 'Customers',
 	'fss_demo_fill_orders'     => 'Orders',
 	'fss_demo_fill_refunds'    => 'Refunds',
@@ -32,7 +33,7 @@ const FSS_DEMO_REMOVE = array(
 	'fss_demo_remove_orders'    => 'Orders',
 	'fss_demo_remove_customers' => 'Customers',
 	'fss_demo_remove_posts'     => 'Products, articles and pictures',
-	'fss_demo_remove_terms'     => 'Departments, sizes and colours',
+	'fss_demo_remove_terms'     => 'Departments, sizes, colours and delivery',
 	'fss_demo_remove_finish'    => 'Counting',
 );
 

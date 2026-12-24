@@ -177,3 +177,45 @@ function fss_demo_fill_pages(): ?array {
 
 	return null;
 }
+
+/** Whether some delivery is free already, by a rule of the shop's owner or by ours. */
+function fss_demo_delivery_is_free(): bool {
+	global $wpdb;
+
+	return (bool) fss_demo_column( "SELECT instance_id FROM {$wpdb->prefix}woocommerce_shipping_zone_methods WHERE method_id = 'free_shipping' LIMIT 1" );
+}
+
+/**
+ * Delivery within the country of the shop is free from 100 zł, as the storefront
+ * and the texts say. The shop's own ways of delivery and their prices stay.
+ */
+function fss_demo_fill_delivery(): ?array {
+	global $wpdb;
+
+	if ( fss_demo_delivery_is_free() ) {
+		return null;
+	}
+
+	$home    = array( 'country' => WC()->countries->get_base_country(), 'state' => '', 'postcode' => '' );
+	$zone    = WC_Shipping_Zones::get_zone_matching_package( array( 'destination' => $home ) );
+	$methods = array(
+		'free_shipping' => array( 'title' => 'Free delivery', 'requires' => 'min_amount', 'min_amount' => '100', 'ignore_discounts' => 'no' ),
+	);
+	if ( ! $zone->get_shipping_methods() ) {
+		// Otherwise nobody could order for less.
+		$methods['flat_rate'] = array( 'title' => 'Courier', 'tax_status' => 'none', 'cost' => '14.90' );
+	}
+
+	// A cart starts with the first way of delivery it can have.
+	fss_demo_query( "UPDATE {$wpdb->prefix}woocommerce_shipping_zone_methods SET method_order = method_order + 1 WHERE zone_id = {$zone->get_id()}" );
+	foreach ( $methods as $method => $settings ) {
+		$id = $zone->add_shipping_method( $method );
+		update_option( "woocommerce_{$method}_{$id}_settings", $settings );
+		fss_demo_remember( 'delivery', $id );
+		if ( 'free_shipping' === $method ) {
+			fss_demo_query( "UPDATE {$wpdb->prefix}woocommerce_shipping_zone_methods SET method_order = 1 WHERE instance_id = $id" );
+		}
+	}
+
+	return null;
+}

@@ -43,7 +43,7 @@ Environment variables (`DATABASE`, `USERNAME`, `PASSWORD`, `HOST`) are set in th
 
 ## Demo content
 
-**wp-admin → Demo shop → Fill the shop** adds 325 products with 1,066 variants, 3,509 reviews and 662 questions, 28 articles, promotions and banners, 500 customers and a year of orders (2,400), so that the shop looks the way it does in full swing. It takes a minute or two, sends no e-mail, and goes on where it stopped if the page is closed. **Remove the demo content** takes everything out again; what was there before is untouched, or comes back if it was hidden.
+**wp-admin → Demo shop → Fill the shop** adds 325 products with 1,066 variants, 3,509 reviews and 662 questions, 28 articles, promotions and banners, 500 customers and a year of orders (2,400), so that the shop looks the way it does in full swing. Delivery within the country of the shop becomes free from 100 zł, as the storefront says. It takes a minute or two, sends no e-mail, and goes on where it stopped if the page is closed. **Remove the demo content** takes everything out again; what was there before is untouched, or comes back if it was hidden.
 
 - The brands, products, texts and people are made up. The pictures in `wp/wp-content/uploads/demo` were made for this shop, with no photos or logos of others.
 - The pictures are served by Vercel as static files. `vercel.json` keeps them out of the function, which copies its files at every cold start.
