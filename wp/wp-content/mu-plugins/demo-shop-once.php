@@ -14,13 +14,17 @@ defined( 'ABSPATH' ) || exit;
 
 const FSS_DEMO_ONCE = 'fss_demo_once';
 
+/** Never filled, or not finished yet. A shop that was emptied again stays empty. */
+function fss_demo_once_to_do(): bool {
+	$state = get_option( 'fss_demo_state' );
+
+	return ! $state || 'fill' === $state['action'];
+}
+
 add_action(
 	'init',
 	function () {
-		$state = get_option( 'fss_demo_state' );
-		// Never filled, or not finished yet. A shop that was emptied again stays empty.
-		$to_do = ! $state || 'fill' === $state['action'];
-		if ( $to_do && ! wp_next_scheduled( FSS_DEMO_ONCE ) ) {
+		if ( fss_demo_once_to_do() && ! wp_next_scheduled( FSS_DEMO_ONCE ) ) {
 			wp_schedule_single_event( time(), FSS_DEMO_ONCE );
 		}
 	}
@@ -29,6 +33,11 @@ add_action(
 add_action(
 	FSS_DEMO_ONCE,
 	function () {
+		// A visit during the last run has scheduled one more, which may come much later.
+		if ( ! fss_demo_once_to_do() ) {
+			return;
+		}
+
 		fss_demo_load();
 		$request = new WP_REST_Request( 'POST' );
 		// The test products that were here before have no pictures. They become
