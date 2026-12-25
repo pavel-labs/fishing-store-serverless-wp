@@ -180,9 +180,9 @@ denied() {
 echo
 echo "Source files (must never be served from the filesystem):"
 for p in /wp/wp-config.php /wp/wp-settings.php /wp/index.php \
-         /wp/wp-content/plugins/sqlite-database-integration/load.php \
-         /util/sqliteS3.js /util/install.js /util/directory.js \
-         /api/index.js /test/proxy.js /package.json /serverless.yml /netlify.toml; do
+         /wp/wp-content/plugins/wp-graphql/wp-graphql.php \
+         /util/install.js /util/phpRuntime.js \
+         /api/index.js /test/timing.test.js /package.json /vendor/php/runtime.json; do
     expect_function "$p"
 done
 
@@ -190,14 +190,13 @@ echo
 echo "The dest-miss fallback (a matched route whose dest does not resolve):"
 # Vercel falls back to resolving the original request path. Under the old
 # config these returned the real source.
-denied /util/sqliteS3.js       util/sqliteS3.js
-denied /wp/util/sqliteS3.js    util/sqliteS3.js
-denied /test/test-key.pem      test/test-key.pem
-denied /test/proxy.js          test/proxy.js
+denied /util/phpRuntime.js     util/phpRuntime.js
+denied /wp/util/phpRuntime.js  util/phpRuntime.js
+denied /test/timing.test.js    test/timing.test.js
 
 echo
 echo "Path traversal (routes match before the path is resolved):"
-denied "/wp-content/../util/sqliteS3.js"    util/sqliteS3.js
+denied "/wp-content/../util/phpRuntime.js"  util/phpRuntime.js
 denied "/wp-includes/../../util/install.js" util/install.js
 
 echo

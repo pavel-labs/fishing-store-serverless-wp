@@ -17,7 +17,7 @@ The guard in `api/index.js` probes that executable once per function instance, w
 | 8.4 | 8.4.27 |
 | 8.5 | 8.5.12 |
 
-Unpatched, unknown, prerelease, or non-executable runtimes return a generic, non-cacheable **503 before WordPress setup, database/storage initialization, plugin hooks, or PHP request handling**. This affects the API, login, admin, cron, and gateway callbacks. Static assets can still be served. It contains exposure by taking dynamic endpoints offline; it does not patch PHP or establish that earlier requests were safe. There is no environment-variable bypass.
+Unpatched, unknown, prerelease, or non-executable runtimes return a generic, non-cacheable **503 before WordPress setup or PHP request handling**. This affects the API, login, admin, cron, and gateway callbacks. Static assets can still be served. It contains exposure by taking dynamic endpoints offline; it does not patch PHP or establish that earlier requests were safe. There is no environment-variable bypass.
 
 ## Deploy containment
 

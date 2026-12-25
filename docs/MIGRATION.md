@@ -44,16 +44,9 @@ Browser ──▶ fishing-store.vercel.app          Next.js storefront (fra1)
 | `^/(wp-admin\|wp-includes\|wp-content)$` | 308 to the trailing-slash form (see [Troubleshooting](#troubleshooting)) |
 | `/(.*)` | everything else goes to the PHP function |
 
-**Node side.** `api/index.js` copies `wp/` into `/tmp/wp` on cold start (`util/directory.js`), picks the database backend (`util/storage.js`), and hands the request to the `serverlesswp` package, which runs PHP.
+**Node side.** `api/index.js` copies `wp/` into `/tmp/wp` on cold start (`util/directory.js`) and hands the request to the `serverlesswp` package, which runs PHP.
 
-**Database selection** is resolved in `util/storage.js`, most explicit wins:
-
-1. MySQL — `DATABASE` + `USERNAME` + `PASSWORD` + `HOST` all set
-2. SQLite + S3 — `SQLITE_S3_BUCKET`
-3. SQLite + Vercel Blob — `BLOB_STORE_ID`, on Vercel only
-4. none — the setup page is shown
-
-**This store uses MySQL, and that is not optional.** The upstream README says plainly that SQLite is unsuitable for ecommerce: SQLite lives in object storage, and concurrent writes fail. Orders, sessions and carts are concurrent writes.
+**The database is MySQL**, and that is not optional: orders, sessions and carts are concurrent writes. Upstream can also keep an SQLite file on S3 or Vercel Blob, which it calls unsuitable for shops itself; that code, and everything for hosting on Netlify or AWS, is not part of this repository.
 
 **Headless enforcement** is `wp/wp-content/mu-plugins/headless-only.php`: public front-end requests get a 301 to the storefront, preserving the path. It passes through wp-admin, REST, GraphQL, `?wc-api=` gateway callbacks, cron, `robots.txt`, and genuine post previews. It is an mu-plugin because `DISALLOW_FILE_MODS` blocks plugin management from the dashboard.
 
@@ -71,8 +64,6 @@ These follow from running WordPress in a serverless function. Fighting them wast
 **Every file in `wp/` is copied to `/tmp` on each cold start.** File count is a direct latency cost. Do not ship plugins "just in case".
 
 **There is no mail program.** `wp_mail()` uses PHP `mail()`, which needs a sendmail binary. Until a mailbox is [set up](#3-mail), password resets, order confirmations and admin notifications silently go nowhere, and a password can only be changed in the database — see [Resetting a password](#resetting-a-password).
-
-**`util/upgrade-wp.sh` runs `rm -rf ../wp`.** It rebuilds `wp/` from a fresh WordPress download and will destroy every migrated plugin, theme and upload. Do not run it after a migration without reading it first.
 
 ---
 
@@ -371,7 +362,7 @@ Setting `autoload='off'` on options belonging to absent plugins halved the paylo
 | Symptom | Cause | Fix |
 |---|---|---|
 | Every wp-admin menu item 404s at `/admin.php?page=…` | WordPress emits admin menu links as relative hrefs. Apache and nginx redirect `/wp-admin` to `/wp-admin/`; nothing here does, so the browser resolves them against the site root. | The 308 route in `vercel.json`. Meanwhile, use `/wp-admin/` with the trailing slash. |
-| "ServerlessWP is installed! Now we need a database" | Environment variables missing, or set but not deployed since. | Check them, then **redeploy**. |
+| "WordPress needs a database" | The environment variables it names are missing, or were set after the last deployment. | Set them, then **redeploy**. |
 | Database connects but times out | `HOST` without `:4000`. | Append the port. |
 | Everything returns 403 with `X-Vercel-Mitigated: challenge` | Vercel Attack Challenge Mode. Browsers solve the JS challenge invisibly; **server-to-server callers cannot** — this breaks a headless frontend completely. | Firewall tab: turn it off, or add a bypass rule for `/wp-json/*` and `/graphql`. |
 | Build fails: `routes[N]` should NOT have additional property | `vercel.json` route objects accept a fixed set of keys. JSON has no comments. | Remove the extra key. |

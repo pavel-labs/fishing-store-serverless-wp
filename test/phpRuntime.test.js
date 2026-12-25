@@ -55,7 +55,7 @@ test('fixed runtime preserves handler arguments, context and response', async ()
     assert.equal(probes, 1);
 });
 
-test('real entry points block before setup, storage, hooks or PHP serving', async () => {
+test('real entry points block before setup or PHP serving', async () => {
     const { spawnSync } = require('node:child_process');
     // Isolate module mocks from the other test files and exercise both entry points.
     const script = `
@@ -75,9 +75,8 @@ test('real entry points block before setup, storage, hooks or PHP serving', asyn
         const fail = () => { throw new Error('unsafe initialization reached'); };
         const load = Module._load;
         Module._load = function (id, ...args) {
-            if (id === 'serverlesswp') return Object.assign(fail, { registerPlugin: fail });
+            if (id === 'serverlesswp') return fail;
             if (id === '../util/directory.js') return { setup: fail };
-            if (id === '../util/storage.js') return { resolve: fail };
             return load.call(this, id, ...args);
         };
         console.error = () => {};
