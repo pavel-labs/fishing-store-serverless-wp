@@ -1,4 +1,5 @@
 // Everything that is not a static file comes here, see vercel.json.
+process.env.UV_THREADPOOL_SIZE = '16'; // for util/measure.js, temporary
 const path = require('node:path');
 
 const { createHandler } = require('../util/handler.js');
