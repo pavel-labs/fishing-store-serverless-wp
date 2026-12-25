@@ -8,7 +8,7 @@
 # phase ordering, and the fallback to the original request path when a route's
 # dest misses) without a Vercel account or a deployment.
 #
-# WordPress never runs. The fixture replaces api/vercel.js with a stub handler,
+# WordPress never runs. The fixture replaces api/index.js with a stub handler,
 # so the only question each probe answers is which side of the router served
 # the response: a static file out of the repo, or the function. That is exactly
 # what the static file disclosure was about, and it means the test doesn't
@@ -72,8 +72,8 @@ rm -rf "$FIXTURE/.git" "$FIXTURE/.vercel"
 
 # rm first: the fixture entry is a hardlink to the real file, and writing
 # through it would edit the repo.
-rm -f "$FIXTURE/api/vercel.js"
-cat > "$FIXTURE/api/vercel.js" <<'STUB'
+rm -f "$FIXTURE/api/index.js"
+cat > "$FIXTURE/api/index.js" <<'STUB'
 // Stands in for the WordPress function so routing can be tested without PHP.
 // `vercel dev` invokes the entrypoint as a plain (req, res) function -
 // NODEJS_AWS_HANDLER_NAME only renames the entrypoint at build time.

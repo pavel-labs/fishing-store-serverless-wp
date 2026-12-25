@@ -5,6 +5,8 @@ const { execFileSync } = require('node:child_process');
 
 const SOURCE_SHA256 = '46f4b45e3688ed2b1819015a7b532c15b51cc055bdd3b13fd00ddfeebeedcd5f';
 
+// Unpacks PHP into node_modules/.php: what is in node_modules never becomes a
+// public file of the deployment, and `npm ci` starts from an empty one.
 function install(root = path.resolve(__dirname, '..')) {
     const directory = path.join(root, 'vendor/php');
     const archive = path.join(directory, 'php-runtime.tar.gz');
@@ -23,7 +25,8 @@ function install(root = path.resolve(__dirname, '..')) {
         return;
     }
 
-    const target = path.resolve(path.dirname(require.resolve('serverlesswp', { paths: [root] })), '../php-files');
+    const target = path.join(root, 'node_modules/.php');
+    fs.mkdirSync(path.dirname(target), { recursive: true });
     const staging = fs.mkdtempSync(path.join(path.dirname(target), '.php-runtime-'));
     try {
         const names = execFileSync('tar', ['-tzf', archive], { encoding: 'utf8' }).trim().split('\n');
@@ -40,7 +43,7 @@ function install(root = path.resolve(__dirname, '..')) {
         fs.copyFileSync(path.join(root, 'build/php/php.ini'), path.join(staging, 'php.ini'));
         fs.rmSync(target, { recursive: true, force: true });
         fs.renameSync(staging, target);
-        console.log(`Installed verified PHP ${metadata.version} for ServerlessWP.`);
+        console.log(`Installed verified PHP ${metadata.version}.`);
     } finally {
         fs.rmSync(staging, { recursive: true, force: true });
     }

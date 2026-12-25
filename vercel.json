@@ -23,12 +23,12 @@
     },
     {
       "src": "/(.*)",
-      "dest": "/api/vercel.js"
+      "dest": "/api/index.js"
     }
   ],
   "functions": {
-    "api/vercel.js": {
-      "includeFiles": "{wp/*,wp/!(wp-content)/**,wp/wp-content/*,wp/wp-content/!(uploads)/**,wp/wp-content/uploads/*,wp/wp-content/uploads/!(demo)/**,node_modules/serverlesswp/php-files/**}",
+    "api/index.js": {
+      "includeFiles": "{wp/*,wp/!(wp-content)/**,wp/wp-content/*,wp/wp-content/!(uploads)/**,wp/wp-content/uploads/*,wp/wp-content/uploads/!(demo)/**,node_modules/.php/**}",
       "maxDuration": 60
     }
   },

@@ -5,7 +5,7 @@ in Amazon Linux 2023 for Linux x86_64. `runtime.json` records source and archive
 SHA-256 digests. Both generated files are committed by the build workflow after
 verification in the Node.js 22 Lambda image.
 
-`npm ci` verifies the archive and installs it into `serverlesswp/php-files`.
+`npm ci` verifies the archive and unpacks it into `node_modules/.php`.
 The Node framework stays at 0.5.5; this replaces its PHP executable, extensions,
 libraries and startup configuration without migrating the framework API.
 
