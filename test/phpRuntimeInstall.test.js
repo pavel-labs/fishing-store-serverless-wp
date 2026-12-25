@@ -13,9 +13,11 @@ function fixture(t, { badDigest = false, badSource = false } = {}) {
     const vendor = path.join(root, 'vendor/php');
     const packageRoot = path.join(root, 'node_modules/serverlesswp');
     const source = path.join(root, 'source');
-    for (const directory of [vendor, packageRoot, source, path.join(source, 'exts'), path.join(source, 'lib')]) {
+    const settings = path.join(root, 'build/php');
+    for (const directory of [vendor, packageRoot, source, path.join(source, 'exts'), path.join(source, 'lib'), settings]) {
         fs.mkdirSync(directory, { recursive: true });
     }
+    fs.writeFileSync(path.join(settings, 'php.ini'), 'settings of the repository');
     fs.writeFileSync(path.join(packageRoot, 'package.json'), '{"main":"src/index.js"}');
     fs.mkdirSync(path.join(packageRoot, 'src'));
     fs.writeFileSync(path.join(packageRoot, 'src/index.js'), '');
@@ -53,4 +55,5 @@ test('verified archive replaces only the selected framework runtime', { skip: pr
     install(root);
     assert.equal(fs.readFileSync(target, 'utf8'), 'new runtime');
     assert.ok(fs.statSync(target).mode & 0o111);
+    assert.equal(fs.readFileSync(path.join(path.dirname(target), 'php.ini'), 'utf8'), 'settings of the repository');
 });
