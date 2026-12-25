@@ -62,4 +62,22 @@ The [migration runbook](docs/MIGRATION.md#migration-runbook) covers it end to en
 
 ## License
 
-GPL-3.0, inherited from [ServerlessWP](https://github.com/mitchmac/serverlesswp) by Mitch MacKenzie. Upstream also supports SQLite on S3 or Vercel Blob and deploying to Netlify or AWS Lambda; this deployment uses none of that, so the relevant documentation is in the upstream repository.
+GPL-3.0, see [LICENSE](LICENSE).
+
+This is a modified version of [ServerlessWP](https://github.com/mitchmac/serverlesswp) by Mitch MacKenzie, which is GPL-3.0 as well. That is why this repository keeps the same licence: it can be used, changed and run commercially, but whoever receives a copy receives it under GPL-3.0, with the source. The storefront is a separate program that talks to this one over HTTP, so it has a licence of its own.
+
+The starter was imported on 10 August 2026 and changed since; the git history has the date of every change:
+
+- changed: `api/index.js`, `vercel.json`, `netlify.toml`, `package.json`, `wp/wp-config.php`, `test/Dockerfile*`, this readme;
+- added: `build/php`, `vendor/php`, `util/*php-runtime.js`, `util/phpRuntime.js`, `docs`, the plugins, and every must-use plugin except `serverlesswp.php`.
+
+| Part | Licence |
+| --- | --- |
+| WordPress, Twenty Twenty-Five, SQLite Database Integration | GPL-2.0-or-later (the theme's fonts: OFL-1.1) |
+| WooCommerce, Stripe Gateway, WPGraphQL, Simple JWT Login, TiDB Compatibility | GPL-3.0 |
+| `catalog-filter-config`, `product-questions`, `wishlist` | GPL-2.0-or-later |
+| Must-use plugins and the pictures in `wp/wp-content/uploads/demo` | GPL-3.0, made for this shop |
+| `serverlesswp` on npm, which starts PHP | MIT |
+| `vendor/php` | PHP License 3.01. A separate program, not linked with WordPress; the licences of its libraries are inside the archive |
+
+Upstream also supports SQLite on S3 or Vercel Blob and deploying to Netlify or AWS Lambda; this deployment uses none of that, so the relevant documentation is in the upstream repository.
