@@ -26,7 +26,6 @@ The WooCommerce backend for the [Angler's Paradise](https://fishing-store.vercel
 | `wp/wp-content/mu-plugins/product-search.php` | Finds products by every word of a search, also by department, brand, size and other attributes |
 | `wp/wp-content/mu-plugins/server-timing.php`, `wp/wp-content/db.php` | Tell how long WordPress and the database took, see [Performance](docs/MIGRATION.md#performance) |
 | `api/vercel.js` → `api/index.js` | Request handler; everything that is not a static asset goes here |
-| `util/storage.js` | Picks the database backend from the environment |
 | `vercel.json` | Routing, caching and the function region |
 | `docs/MIGRATION.md` | Setup, migration runbook, performance notes, troubleshooting |
 
@@ -69,16 +68,15 @@ This is a modified version of [ServerlessWP](https://github.com/mitchmac/serverl
 
 The starter was imported on 10 August 2026 and changed since; the git history has the date of every change:
 
-- changed: `api/index.js`, `vercel.json`, `netlify.toml`, `package.json`, `wp/wp-config.php`, `test/Dockerfile*`, this readme;
-- added: `build/php`, `vendor/php`, `util/*php-runtime.js`, `util/phpRuntime.js`, `docs`, the plugins, and every must-use plugin except `serverlesswp.php`.
+- changed: `api/index.js`, `util/install.js`, `vercel.json`, `package.json`, `wp/wp-config.php`, `test/run-vercel-routing-test.sh`, this readme;
+- added: `build/php`, `vendor/php`, `util/*php-runtime.js`, `util/phpRuntime.js`, `util/timing.js`, the other tests, `docs`, the plugins, and every must-use plugin except `serverlesswp.php`;
+- removed: SQLite on S3 or Vercel Blob, the sandbox and read-only modes, hosting on Netlify and AWS Lambda, `util/upgrade-wp.sh`.
 
 | Part | Licence |
 | --- | --- |
-| WordPress, Twenty Twenty-Five, SQLite Database Integration | GPL-2.0-or-later (the theme's fonts: OFL-1.1) |
+| WordPress, Twenty Twenty-Five | GPL-2.0-or-later (the theme's fonts: OFL-1.1) |
 | WooCommerce, Stripe Gateway, WPGraphQL, Simple JWT Login, TiDB Compatibility | GPL-3.0 |
 | `catalog-filter-config`, `product-questions`, `wishlist` | GPL-2.0-or-later |
 | Must-use plugins and the pictures in `wp/wp-content/uploads/demo` | GPL-3.0, made for this shop |
 | `serverlesswp` on npm, which starts PHP | MIT |
 | `vendor/php` | PHP License 3.01. A separate program, not linked with WordPress; the licences of its libraries are inside the archive |
-
-Upstream also supports SQLite on S3 or Vercel Blob and deploying to Netlify or AWS Lambda; this deployment uses none of that, so the relevant documentation is in the upstream repository.

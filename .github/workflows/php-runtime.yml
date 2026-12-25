@@ -57,8 +57,6 @@ jobs:
         run: node build/php/package.js
       - name: Install framework without lifecycle scripts
         run: npm ci --ignore-scripts
-      - name: Install SQLite native test dependency
-        run: npm rebuild sqlite3
       - name: Install reviewed PHP runtime
         run: node util/install-php-runtime.js
       - name: Commit verified runtime to the update branch
