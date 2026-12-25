@@ -140,6 +140,7 @@ function status(response, expected) {
     response = await request('/index.php?rest_route=/wc/store/v1/products');
     status(response, 200);
     assert.ok(response.json().some(item => item.id === product.id));
+    assert.match(response.headers['server-timing'], /function;dur=.*wordpress;dur=.*database;dur=[\d.]+;desc="\d+ queries"/);
     response = await request('/index.php?graphql', {
         method: 'POST', body: { query: '{ generalSettings { title } }' },
     });

@@ -36,6 +36,8 @@ function install(root = path.resolve(__dirname, '..')) {
                 throw new Error(`Incomplete PHP runtime: ${file}`);
             }
         }
+        // The settings come from the repository, so changing one needs no new build of PHP.
+        fs.copyFileSync(path.join(root, 'build/php/php.ini'), path.join(staging, 'php.ini'));
         fs.rmSync(target, { recursive: true, force: true });
         fs.renameSync(staging, target);
         console.log(`Installed verified PHP ${metadata.version} for ServerlessWP.`);

@@ -340,6 +340,19 @@ At 90 ms across the Atlantic, 66 queries is roughly six seconds of pure waiting.
 
 Read the region off any response header — `X-Vercel-Id: fra1::iad1::…` means the request entered in Frankfurt and executed in Washington. The two should match.
 
+**See where the time goes.** Every answer has a `Server-Timing` header:
+
+```sh
+curl -s -o /dev/null -D - 'https://<this deployment>/wp-json/wc/store/v1/products?per_page=1' | grep -i server-timing
+```
+
+| Name | What it is |
+|---|---|
+| `load`, `files` | Only in the first answer of a new instance: loading the function's code, copying WordPress to `/tmp` |
+| `function` | The whole answer as the function sees it. In a first answer the part above `files` and `wordpress` is the start of PHP |
+| `wordpress` | From the request reaching PHP until the answer is ready. Only for `GET` |
+| `database`, `connect` | The part of it spent on queries, with their number, and on connecting |
+
 **Trim the cold-start copy.** Removing two unused bundled themes and an inactive plugin took this deployment from 12,854 files to 10,629.
 
 **Cut autoloaded options.** Every request loads all of them. Dead plugins leave large ones behind:

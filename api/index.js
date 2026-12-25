@@ -1,3 +1,4 @@
+const { performance } = require('node:perf_hooks');
 const serverlesswp = require('serverlesswp');
 
 const { validate } = require('../util/install.js');
@@ -6,6 +7,7 @@ const storage = require('../util/storage.js');
 const sandbox = require('../util/sandbox.js');
 const readOnly = require('../util/readOnly.js');
 const { protect } = require('../util/phpRuntime.js');
+const { addTiming, mark, step } = require('../util/timing.js');
 
 const pathToWP = '/tmp/wp';
 const wpContentPath = pathToWP + '/wp-content';
@@ -21,8 +23,9 @@ let initDone = false;
 // This is where all requests to WordPress are routed through.
 // See vercel.json, netlify.toml, or serverless.yml for the redirection rules.
 exports.handler = protect(async function (event, context, callback) {
+    const from = performance.now();
     if (!initDone) {
-        setup();
+        step('files', setup);
         database = storage.resolve();
         // Register readOnly first so blocked mutations short-circuit before the
         // sqlite plugin tries to hit storage.
@@ -42,5 +45,7 @@ exports.handler = protect(async function (event, context, callback) {
 
     const response = await serverlesswp({ docRoot: pathToWP, event: event });
     const checkInstall = validate(response);
-    return checkInstall || response;
+    return checkInstall || addTiming(response, from);
 });
+
+mark('load');
