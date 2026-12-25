@@ -34,10 +34,6 @@ function createHandler({ php, env = process.env }) {
             console.error(error);
             return unavailable(503, { 'retry-after': '300' });
         }
-        if (event.headers?.['x-measure']) {
-            const { 'x-measure': _, ...headers } = event.headers;
-            return { statusCode: 200, headers: { 'content-type': 'application/json', 'cache-control': 'no-store' }, body: JSON.stringify(await require('./measure.js').measure(php, headers)), isBase64Encoded: false };
-        }
         try {
             return addTiming(await php.send(event), from);
         } catch (error) {
