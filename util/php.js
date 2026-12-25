@@ -1,11 +1,14 @@
 // Starts the bundled PHP once per instance and passes the requests to it.
+const fs = require('node:fs');
 const http = require('node:http');
+const os = require('node:os');
 const path = require('node:path');
 const { isUtf8 } = require('node:buffer');
 const { once } = require('node:events');
 const { spawn } = require('node:child_process');
 
 const runtime = require('./phpRuntime.js');
+const { tell } = require('./timing.js');
 
 const host = '127.0.0.1';
 
@@ -31,6 +34,19 @@ function without(names, headers = {}) {
     return Object.fromEntries(Object.entries(headers).filter(([name]) => !names.includes(name.toLowerCase())));
 }
 
+// The code that util/build-wordpress.js compiled when the deployment was built.
+// PHP accepts a folder for compiled code only if it can write there, and nobody
+// can write to a deployed function. So it gets one of its own that leads there.
+function compiledCode(directory) {
+    const compiled = path.join(directory, 'compiled');
+    if (!fs.existsSync(compiled)) return [];
+    const folder = fs.mkdtempSync(path.join(os.tmpdir(), 'php-compiled-'));
+    for (const name of fs.readdirSync(compiled)) {
+        fs.symlinkSync(path.join(compiled, name), path.join(folder, name));
+    }
+    return ['-d', `opcache.file_cache=${folder}`];
+}
+
 /**
  * @param {object} options
  * @param {string} options.documentRoot The folder with WordPress.
@@ -42,15 +58,16 @@ function createPhp({ documentRoot, directory = runtime.directory }) {
     // Resolves once PHP accepts connections, and starts it again after a crash.
     function start() {
         started ??= new Promise((resolve, reject) => {
+            const from = performance.now();
+            const settings = ['-c', path.join(directory, 'php.ini'), ...compiledCode(directory)];
             // Port 0 is any free one.
-            const php = spawn(path.join(directory, 'php'),
-                ['-S', `${host}:0`, '-t', documentRoot, '-c', path.join(directory, 'php.ini')], {
-                    cwd: directory,
-                    env: { ...runtime.environment(directory), PHP_CLI_SERVER_WORKERS: String(processes - 1) },
-                    // A group of its own, so that all its processes can be stopped together.
-                    detached: true,
-                    stdio: ['ignore', 'pipe', 'pipe'],
-                });
+            const php = spawn(path.join(directory, 'php'), ['-S', `${host}:0`, '-t', documentRoot, ...settings], {
+                cwd: directory,
+                env: { ...runtime.environment(directory), PHP_CLI_SERVER_WORKERS: String(processes - 1) },
+                // A group of its own, so that all its processes can be stopped together.
+                detached: true,
+                stdio: ['ignore', 'pipe', 'pipe'],
+            });
             let said = '';
             let state = 'starting';
 
@@ -76,6 +93,7 @@ function createPhp({ documentRoot, directory = runtime.directory }) {
                 php.stderr.off('data', check);
                 if (runtime.isPatched(version)) {
                     state = 'running';
+                    tell('php', performance.now() - from);
                     resolve({ port, pid: php.pid, stop });
                 } else {
                     state = 'refused';

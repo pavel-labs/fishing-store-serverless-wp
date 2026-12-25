@@ -1,9 +1,16 @@
 // Everything that is not a static file comes here, see vercel.json.
-const { setup } = require('../util/directory.js');
+const path = require('node:path');
+
 const { createHandler } = require('../util/handler.js');
 const { createPhp } = require('../util/php.js');
-const { mark } = require('../util/timing.js');
+const { tell } = require('../util/timing.js');
 
-exports.handler = createHandler({ php: createPhp({ documentRoot: '/tmp/wp' }), prepare: setup });
+const php = createPhp({ documentRoot: path.resolve(__dirname, '../node_modules/.wordpress') });
 
-mark('load');
+exports.handler = createHandler({ php });
+
+// PHP gets ready while Vercel does. What goes wrong here is told by the first
+// request, which asks for the same start.
+php.start().catch(() => {});
+
+tell('load', performance.now());

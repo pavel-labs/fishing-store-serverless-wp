@@ -28,7 +28,7 @@
   ],
   "functions": {
     "api/index.js": {
-      "includeFiles": "{wp/*,wp/!(wp-content)/**,wp/wp-content/*,wp/wp-content/!(uploads)/**,wp/wp-content/uploads/*,wp/wp-content/uploads/!(demo)/**,node_modules/.php/**}",
+      "includeFiles": "node_modules/{.php,.wordpress}/**",
       "maxDuration": 60
     }
   },

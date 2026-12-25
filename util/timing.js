@@ -1,22 +1,11 @@
 // Tells where the time of an answer went, in its Server-Timing header. Browsers
 // show it in the network panel; `curl -sD - -o /dev/null <url>` prints it.
-const { performance } = require('node:perf_hooks');
 
 // What starting this instance took, told once, in its first answer.
 let start = [];
 
-function step(name, run) {
-    const from = performance.now();
-    try {
-        return run();
-    } finally {
-        start.push([name, performance.now() - from]);
-    }
-}
-
-// Milliseconds from the start of the process until now.
-function mark(name) {
-    start.push([name, performance.now()]);
+function tell(name, ms) {
+    start.push([name, ms]);
 }
 
 function addTiming(response, from) {
@@ -33,4 +22,4 @@ function addTiming(response, from) {
     };
 }
 
-module.exports = { addTiming, mark, step };
+module.exports = { addTiming, tell };

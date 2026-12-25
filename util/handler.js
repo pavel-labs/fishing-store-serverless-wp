@@ -1,7 +1,5 @@
-const { performance } = require('node:perf_hooks');
-
 const { missingSettings, settingsPage } = require('./install.js');
-const { addTiming, step } = require('./timing.js');
+const { addTiming } = require('./timing.js');
 
 function unavailable(statusCode, headers) {
     return {
@@ -23,20 +21,13 @@ function unavailable(statusCode, headers) {
  *
  * @param {object} parts
  * @param {{ start: Function, send: Function }} parts.php See util/php.js.
- * @param {Function} parts.prepare Makes the files ready, once per instance.
  */
-function createHandler({ php, prepare, env = process.env }) {
-    let prepared = false;
-
+function createHandler({ php, env = process.env }) {
     return async function handler(event) {
         const from = performance.now();
         const missing = missingSettings(env);
         if (missing.length) return settingsPage(missing);
 
-        if (!prepared) {
-            step('files', prepare);
-            prepared = true;
-        }
         try {
             await php.start();
         } catch (error) {
