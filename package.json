@@ -2,7 +2,7 @@
   "name": "serverlesswp-wordpress-starter",
   "version": "1.0.0",
   "description": "",
-  "license": "MIT",
+  "license": "GPL-3.0-only",
   "scripts": {
     "security:php": "node util/check-php-runtime.js",
     "test": "node --test --test-concurrency=1 test/*.test.js",
