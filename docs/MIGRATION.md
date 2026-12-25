@@ -1,6 +1,6 @@
 # Running and migrating this WordPress
 
-This install is a WooCommerce store running on [ServerlessWP](https://github.com/mitchmac/serverlesswp): WordPress executes inside a Vercel serverless function, with the database on TiDB Cloud. It is **headless** — the public storefront is a separate Next.js app, and this deployment exists to serve `wp-admin` and the REST/GraphQL API.
+This install is a WooCommerce store: WordPress executes inside a Vercel serverless function, with the database on TiDB Cloud. It started from [ServerlessWP](https://github.com/mitchmac/serverlesswp). It is **headless** — the public storefront is a separate Next.js app, and this deployment exists to serve `wp-admin` and the REST/GraphQL API.
 
 This document covers how the pieces fit together, how to set it up from scratch, and how to migrate the site onto it from any other WordPress host.
 
@@ -29,8 +29,8 @@ Browser ──▶ fishing-store.vercel.app          Next.js storefront (fra1)
                      │
         ┌────────────┴────────────┐
         │                         │
-  static assets              /api/vercel.js
-  served from the            (serverlesswp → PHP)
+  static assets              /api/index.js
+  served from the            (Node → PHP → WordPress)
   deployment filesystem              │
                                      ▼
                           TiDB Cloud Serverless (eu-central-1)
@@ -44,7 +44,7 @@ Browser ──▶ fishing-store.vercel.app          Next.js storefront (fra1)
 | `^/(wp-admin\|wp-includes\|wp-content)$` | 308 to the trailing-slash form (see [Troubleshooting](#troubleshooting)) |
 | `/(.*)` | everything else goes to the PHP function |
 
-**Node side.** `api/index.js` copies `wp/` into `/tmp/wp` on cold start (`util/directory.js`) and hands the request to the `serverlesswp` package, which runs PHP.
+**Node side.** `api/index.js` copies `wp/` into `/tmp/wp` on cold start (`util/directory.js`), starts PHP (`util/php.js`) and passes requests to it. It has no npm packages. PHP runs in five processes that share the compiled code, because each answers one request at a time: while one waits for the database, the others go on. When PHP crashes, that request fails and the next one starts it again.
 
 **The database is MySQL**, and that is not optional: orders, sessions and carts are concurrent writes. Upstream can also keep an SQLite file on S3 or Vercel Blob, which it calls unsuitable for shops itself; that code, and everything for hosting on Netlify or AWS, is not part of this repository.
 
@@ -340,7 +340,7 @@ curl -s -o /dev/null -D - 'https://<this deployment>/wp-json/wc/store/v1/product
 | Name | What it is |
 |---|---|
 | `load`, `files` | Only in the first answer of a new instance: loading the function's code, copying WordPress to `/tmp` |
-| `function` | The whole answer as the function sees it. In a first answer the part above `files` and `wordpress` is the start of PHP |
+| `function` | The whole answer as the function sees it. In a first answer the part above `files` and `wordpress` is the start of PHP; later, waiting for a free process when more than five requests come to one instance |
 | `wordpress` | From the request reaching PHP until the answer is ready. Only for `GET` |
 | `database`, `connect` | The part of it spent on queries, with their number, and on connecting |
 

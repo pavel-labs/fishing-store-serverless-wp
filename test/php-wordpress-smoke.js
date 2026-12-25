@@ -71,17 +71,16 @@ echo json_encode(['name' => $file['name'] ?? null, 'error' => $file['error'] ?? 
 const { handler } = require('../api/index.js');
 let cookies = new Map();
 async function request(url, { method = 'GET', body, headers = {} } = {}) {
-    const [pathname, query = ''] = url.split('?');
+    // The way Vercel calls the function.
     const response = await handler({
-        path: pathname,
-        rawQueryString: query,
+        path: url,
         httpMethod: method,
         headers: { host: 'ci.example.test', 'content-type': 'application/json',
             cookie: [...cookies].map(([key, value]) => `${key}=${value}`).join('; '), ...headers },
         body: body === undefined ? undefined : typeof body === 'string' ? body : JSON.stringify(body),
         isBase64Encoded: false,
     });
-    for (const cookie of response.cookies || []) {
+    for (const cookie of response.headers['set-cookie'] || []) {
         const [pair] = cookie.split(';');
         const index = pair.indexOf('=');
         if (index !== -1) cookies.set(pair.slice(0, index), pair.slice(index + 1));

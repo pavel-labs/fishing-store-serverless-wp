@@ -98,12 +98,6 @@ if (!isset($_ENV['SKIP_MYSQL_SSL'])) {
 
 $_SERVER['HTTPS'] = 'on';
 
-// Inject the true host.
-$headers = getallheaders();
-if (isset($headers['injectHost'])) {
-  $_SERVER['HTTP_HOST'] = $headers['injectHost'];
-}
-
 define('WP_SITEURL', 'https://' . $_SERVER['HTTP_HOST']);
 define('WP_HOME', 'https://' . $_SERVER['HTTP_HOST']);
 

@@ -11,18 +11,14 @@ function fixture(t, { badDigest = false, badSource = false } = {}) {
     const root = fs.mkdtempSync(path.join(os.tmpdir(), 'php-install-test-'));
     t.after(() => fs.rmSync(root, { recursive: true, force: true }));
     const vendor = path.join(root, 'vendor/php');
-    const packageRoot = path.join(root, 'node_modules/serverlesswp');
+    const installed = path.join(root, 'node_modules/.php');
     const source = path.join(root, 'source');
     const settings = path.join(root, 'build/php');
-    for (const directory of [vendor, packageRoot, source, path.join(source, 'exts'), path.join(source, 'lib'), settings]) {
+    for (const directory of [vendor, installed, source, path.join(source, 'exts'), path.join(source, 'lib'), settings]) {
         fs.mkdirSync(directory, { recursive: true });
     }
     fs.writeFileSync(path.join(settings, 'php.ini'), 'settings of the repository');
-    fs.writeFileSync(path.join(packageRoot, 'package.json'), '{"main":"src/index.js"}');
-    fs.mkdirSync(path.join(packageRoot, 'src'));
-    fs.writeFileSync(path.join(packageRoot, 'src/index.js'), '');
-    fs.mkdirSync(path.join(packageRoot, 'php-files'));
-    fs.writeFileSync(path.join(packageRoot, 'php-files/php'), 'old runtime');
+    fs.writeFileSync(path.join(installed, 'php'), 'old runtime');
     for (const file of ['php', 'php.ini', 'exts/opcache.so', 'lib/libsqlite3.so.0']) {
         fs.writeFileSync(path.join(source, file), 'new runtime');
     }
@@ -35,7 +31,7 @@ function fixture(t, { badDigest = false, badSource = false } = {}) {
         sourceSha256: badSource ? 'wrong' : '46f4b45e3688ed2b1819015a7b532c15b51cc055bdd3b13fd00ddfeebeedcd5f',
         sha256: badDigest ? 'wrong' : sha256,
     }));
-    return { root, target: path.join(packageRoot, 'php-files/php') };
+    return { root, target: path.join(installed, 'php') };
 }
 
 test('tampered runtime archive is rejected without replacing PHP', t => {
@@ -50,7 +46,7 @@ test('unexpected source provenance is rejected without replacing PHP', t => {
     assert.equal(fs.readFileSync(target, 'utf8'), 'old runtime');
 });
 
-test('verified archive replaces only the selected framework runtime', { skip: process.platform !== 'linux' || process.arch !== 'x64' }, t => {
+test('a verified archive replaces the installed PHP', { skip: process.platform !== 'linux' || process.arch !== 'x64' }, t => {
     const { root, target } = fixture(t);
     install(root);
     assert.equal(fs.readFileSync(target, 'utf8'), 'new runtime');

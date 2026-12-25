@@ -1,6 +1,6 @@
 # Angler's Paradise — WordPress backend
 
-The WooCommerce backend for the [Angler's Paradise](https://fishing-store.vercel.app) storefront. WordPress runs inside a Vercel serverless function via [ServerlessWP](https://github.com/mitchmac/serverlesswp), with the database on TiDB Cloud.
+The WooCommerce backend for the [Angler's Paradise](https://fishing-store.vercel.app) storefront. WordPress runs inside a Vercel serverless function, with the database on TiDB Cloud. It started from [ServerlessWP](https://github.com/mitchmac/serverlesswp).
 
 ![WordPress 7.0.2](https://img.shields.io/badge/WordPress-7.0.2-blue?logo=wordpress&labelColor=white&logoColor=black) ![PHP 8.3](https://img.shields.io/badge/PHP-8.3.36-blue?logo=php&labelColor=white) ![WooCommerce 11.0.0](https://img.shields.io/badge/WooCommerce-11.0.0-7f54b3?labelColor=white)
 
@@ -8,7 +8,7 @@ The WooCommerce backend for the [Angler's Paradise](https://fishing-store.vercel
 
 📖 **[Full documentation → `docs/MIGRATION.md`](docs/MIGRATION.md)**
 
-**PHP security:** `npm ci` installs the checksum-verified PHP **8.3.36** runtime built from official source for Amazon Linux 2023. The deployment build and request guard both verify the PHP version for CVE-2026-109618 and CVE-2026-109619. Run `npm run security:php`; see [the build and recovery runbook](docs/PHP-SECURITY.md).
+**PHP security:** `npm ci` installs the checksum-verified PHP **8.3.36** runtime built from official source for Amazon Linux 2023. Both the build and every start of PHP verify its version for CVE-2026-109618 and CVE-2026-109619. Run `npm run security:php`; see [the build and recovery runbook](docs/PHP-SECURITY.md).
 
 ---
 
@@ -25,7 +25,8 @@ The WooCommerce backend for the [Angler's Paradise](https://fishing-store.vercel
 | `wp/wp-content/mu-plugins/category-order.php` | Gives the storefront the departments in the order set in wp-admin |
 | `wp/wp-content/mu-plugins/product-search.php` | Finds products by every word of a search, also by department, brand, size and other attributes |
 | `wp/wp-content/mu-plugins/server-timing.php`, `wp/wp-content/db.php` | Tell how long WordPress and the database took, see [Performance](docs/MIGRATION.md#performance) |
-| `api/vercel.js` → `api/index.js` | Request handler; everything that is not a static asset goes here |
+| `api/index.js` → `util/handler.js` | The function: everything that is not a static asset goes here |
+| `util/php.js` | Starts the bundled PHP and passes the requests to it |
 | `vercel.json` | Routing, caching and the function region |
 | `docs/MIGRATION.md` | Setup, migration runbook, performance notes, troubleshooting |
 
@@ -37,7 +38,7 @@ Adding or updating one means committing it, not clicking in the dashboard — `D
 
 ## Deploying
 
-Push to `main`. Vercel runs `npm ci` to install dependencies and the verified PHP runtime, and validates the bundled PHP before packaging the function.
+Push to `main`. Vercel runs `npm ci`, which unpacks and checks the bundled PHP; there are no npm packages to install.
 
 Environment variables (`DATABASE`, `USERNAME`, `PASSWORD`, `HOST`) are set in the Vercel dashboard and **only take effect on a new deployment**. Setup details are in [Setting up from scratch](docs/MIGRATION.md#setting-up-from-scratch); the mailbox has [its own variables](docs/MIGRATION.md#3-mail).
 
@@ -69,8 +70,8 @@ This is a modified version of [ServerlessWP](https://github.com/mitchmac/serverl
 The starter was imported on 10 August 2026 and changed since; the git history has the date of every change:
 
 - changed: `api/index.js`, `util/install.js`, `vercel.json`, `package.json`, `wp/wp-config.php`, `test/run-vercel-routing-test.sh`, this readme;
-- added: `build/php`, `vendor/php`, `util/*php-runtime.js`, `util/phpRuntime.js`, `util/timing.js`, the other tests, `docs`, the plugins, and every must-use plugin except `serverlesswp.php`;
-- removed: SQLite on S3 or Vercel Blob, the sandbox and read-only modes, hosting on Netlify and AWS Lambda, `util/upgrade-wp.sh`.
+- added: `build/php`, `vendor/php`, `util/php.js`, `util/handler.js`, `util/*php-runtime.js`, `util/phpRuntime.js`, `util/timing.js`, the other tests, `docs`, the plugins, and every must-use plugin except `serverlesswp.php`;
+- removed: the npm package `serverlesswp`, which started PHP, SQLite on S3 or Vercel Blob, the sandbox and read-only modes, hosting on Netlify and AWS Lambda, `util/upgrade-wp.sh`.
 
 | Part | Licence |
 | --- | --- |
@@ -78,5 +79,4 @@ The starter was imported on 10 August 2026 and changed since; the git history ha
 | WooCommerce, Stripe Gateway, WPGraphQL, Simple JWT Login, TiDB Compatibility | GPL-3.0 |
 | `catalog-filter-config`, `product-questions`, `wishlist` | GPL-2.0-or-later |
 | Must-use plugins and the pictures in `wp/wp-content/uploads/demo` | GPL-3.0, made for this shop |
-| `serverlesswp` on npm, which starts PHP | MIT |
 | `vendor/php` | PHP License 3.01. A separate program, not linked with WordPress; the licences of its libraries are inside the archive |
