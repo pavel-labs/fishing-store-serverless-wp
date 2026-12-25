@@ -24,7 +24,7 @@ function folder(t, files) {
 function site(t, files) {
     const php = createPhp({ documentRoot: folder(t, files) });
     t.after(async () => (await php.start()).stop());
-    const handler = createHandler({ php, prepare() {}, env: settings });
+    const handler = createHandler({ php, env: settings });
     return { php, handler, get: (url, event) => handler({ httpMethod: 'GET', path: url, headers: { host: 'shop.example.test' }, ...event }) };
 }
 
@@ -123,7 +123,7 @@ test('a PHP with known security holes gets no request', async t => {
     for (const version of ['8.3.33', '8.3.36-dev', '7.4.33']) {
         const php = pretend(t, `echo "[Fri Dec 25 12:00:00 2026] PHP ${version} Development Server (http://127.0.0.1:8000) started" >&2; exec sleep 60`);
         let sent = 0;
-        const handler = createHandler({ php: { ...php, send() { sent++; } }, prepare() {}, env: settings });
+        const handler = createHandler({ php: { ...php, send() { sent++; } }, env: settings });
         for (const response of await Promise.all([handler({ path: '/wp-login.php' }), handler({ path: '/' })])) {
             assert.equal(response.statusCode, 503);
             assert.equal(response.headers['cache-control'], 'no-store');
@@ -141,8 +141,8 @@ test('a PHP that does not start says why', async t => {
     await assert.rejects(createPhp({ documentRoot: '/', directory: '/nowhere' }).start(), /ENOENT/);
 });
 
-test('without the settings of the database neither files nor PHP are touched', async () => {
-    const fail = () => { throw new Error('touched'); };
-    const handler = createHandler({ php: { start: fail, send: fail }, prepare: fail, env: {} });
+test('without the settings of the database PHP is not asked', async () => {
+    const fail = () => { throw new Error('asked'); };
+    const handler = createHandler({ php: { start: fail, send: fail }, env: {} });
     assert.equal((await handler({ path: '/' })).statusCode, 503);
 });

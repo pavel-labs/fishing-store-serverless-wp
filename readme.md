@@ -24,9 +24,11 @@ The WooCommerce backend for the [Angler's Paradise](https://fishing-store.vercel
 | `wp/wp-content/mu-plugins/demo-shop.php` | Fills the shop with demo content and takes it out again (**Demo shop** in wp-admin), see [Demo content](#demo-content) |
 | `wp/wp-content/mu-plugins/category-order.php` | Gives the storefront the departments in the order set in wp-admin |
 | `wp/wp-content/mu-plugins/product-search.php` | Finds products by every word of a search, also by department, brand, size and other attributes |
+| `wp/wp-content/mu-plugins/read-only-files.php` | Sends uploads, logs and exports to the temporary folder, the only one that can be written to |
 | `wp/wp-content/mu-plugins/server-timing.php`, `wp/wp-content/db.php` | Tell how long WordPress and the database took, see [Performance](docs/MIGRATION.md#performance) |
 | `api/index.js` → `util/handler.js` | The function: everything that is not a static asset goes here |
 | `util/php.js` | Starts the bundled PHP and passes the requests to it |
+| `util/build-wordpress.js` | Prepares the function's copy of WordPress when Vercel builds a deployment: compiles its code, leaves out what browsers get from Vercel itself |
 | `vercel.json` | Routing, caching and the function region |
 | `docs/MIGRATION.md` | Setup, migration runbook, performance notes, troubleshooting |
 
@@ -38,7 +40,7 @@ Adding or updating one means committing it, not clicking in the dashboard — `D
 
 ## Deploying
 
-Push to `main`. Vercel runs `npm ci`, which unpacks and checks the bundled PHP; there are no npm packages to install.
+Push to `main`. Vercel runs `npm ci`, which unpacks and checks the bundled PHP and compiles WordPress with it; there are no npm packages to install.
 
 Environment variables (`DATABASE`, `USERNAME`, `PASSWORD`, `HOST`) are set in the Vercel dashboard and **only take effect on a new deployment**. Setup details are in [Setting up from scratch](docs/MIGRATION.md#setting-up-from-scratch); the mailbox has [its own variables](docs/MIGRATION.md#3-mail).
 
@@ -47,7 +49,7 @@ Environment variables (`DATABASE`, `USERNAME`, `PASSWORD`, `HOST`) are set in th
 **wp-admin → Demo shop → Fill the shop** adds 325 products with 1,066 variants, 3,509 reviews and 662 questions, 28 articles, promotions and banners, 500 customers and a year of orders (2,400), so that the shop looks the way it does in full swing. Delivery within the country of the shop becomes free from 100 zł, as the storefront says. It takes a minute or two, sends no e-mail, and goes on where it stopped if the page is closed. **Remove the demo content** takes everything out again; what was there before is untouched, or comes back if it was hidden.
 
 - The brands, products, texts and people are made up. The pictures in `wp/wp-content/uploads/demo` were made for this shop, with no photos or logos of others.
-- The pictures are served by Vercel as static files. `vercel.json` keeps them out of the function, which copies its files at every cold start.
+- The pictures are served by Vercel as static files and are not part of the function.
 - Coupons to try: `WELCOME10`, `BAIT15`, `TIGHTLINES`, `ICETIME`.
 - From a script, with a WooCommerce REST key (read/write): `POST /wp-json/wc-demo/v1/fill` until `action` in the answer is empty, `GET …/status`, `POST …/remove`.
 
@@ -70,8 +72,8 @@ This is a modified version of [ServerlessWP](https://github.com/mitchmac/serverl
 The starter was imported on 10 August 2026 and changed since; the git history has the date of every change:
 
 - changed: `api/index.js`, `util/install.js`, `vercel.json`, `package.json`, `wp/wp-config.php`, `test/run-vercel-routing-test.sh`, this readme;
-- added: `build/php`, `vendor/php`, `util/php.js`, `util/handler.js`, `util/*php-runtime.js`, `util/phpRuntime.js`, `util/timing.js`, the other tests, `docs`, the plugins, and every must-use plugin except `serverlesswp.php`;
-- removed: the npm package `serverlesswp`, which started PHP, SQLite on S3 or Vercel Blob, the sandbox and read-only modes, hosting on Netlify and AWS Lambda, `util/upgrade-wp.sh`.
+- added: `build/php`, `vendor/php`, `util/php.js`, `util/handler.js`, `util/build-wordpress.js`, `util/*php-runtime.js`, `util/phpRuntime.js`, `util/timing.js`, the other tests, `docs`, the plugins, and every must-use plugin except `serverlesswp.php`;
+- removed: the npm package `serverlesswp`, which started PHP, `util/directory.js`, which copied WordPress to `/tmp`, SQLite on S3 or Vercel Blob, the sandbox and read-only modes, hosting on Netlify and AWS Lambda, `util/upgrade-wp.sh`.
 
 | Part | Licence |
 | --- | --- |

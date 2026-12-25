@@ -44,7 +44,9 @@ Browser ──▶ fishing-store.vercel.app          Next.js storefront (fra1)
 | `^/(wp-admin\|wp-includes\|wp-content)$` | 308 to the trailing-slash form (see [Troubleshooting](#troubleshooting)) |
 | `/(.*)` | everything else goes to the PHP function |
 
-**Node side.** `api/index.js` copies `wp/` into `/tmp/wp` on cold start (`util/directory.js`), starts PHP (`util/php.js`) and passes requests to it. It has no npm packages. PHP runs in five processes that share the compiled code, because each answers one request at a time: while one waits for the database, the others go on. When PHP crashes, that request fails and the next one starts it again.
+**The function's copy of WordPress** is made from `wp/` by `util/build-wordpress.js` while Vercel builds the deployment. It is what makes a new instance answer quickly: PHP finds its code compiled already, and runs WordPress from where it is. The styles, scripts and pictures that only browsers need are empty files in it, because Vercel serves those itself. A syntax error in the PHP code fails the build, so the site that is online stays as it is.
+
+**Node side.** `api/index.js` starts PHP (`util/php.js`) and passes requests to it. It has no npm packages. PHP runs in five processes that share the compiled code, because each answers one request at a time: while one waits for the database, the others go on. When PHP crashes, that request fails and the next one starts it again.
 
 **The database is MySQL**, and that is not optional: orders, sessions and carts are concurrent writes. Upstream can also keep an SQLite file on S3 or Vercel Blob, which it calls unsuitable for shops itself; that code, and everything for hosting on Netlify or AWS, is not part of this repository.
 
@@ -56,12 +58,12 @@ Browser ──▶ fishing-store.vercel.app          Next.js storefront (fra1)
 
 These follow from running WordPress in a serverless function. Fighting them wastes days.
 
-**The filesystem is read-only in practice.** `/tmp` is writable but disappears between invocations and is not shared between concurrent ones. Consequences:
+**The filesystem is read-only.** Only `/tmp` is writable, but it disappears with the instance and is not shared between instances. Consequences:
 
 - **Plugins and themes must be committed to git.** `DISALLOW_FILE_MODS` and `DISALLOW_FILE_EDIT` are set in `wp-config.php`; the dashboard cannot install, update or edit anything. To add a plugin: put it in `wp/wp-content/plugins/`, commit, push, redeploy.
-- **Media uploads through wp-admin do not survive.** WordPress writes to `/tmp` and the file is gone on the next request. Either commit media to `wp/wp-content/uploads/` (fine for a small, static set — `vercel.json` serves it) or configure WP Offload Media against S3 (`S3_KEY_ID` / `S3_ACCESS_KEY`, consumed by `AS3CF_SETTINGS` in `wp-config.php`).
+- **Media uploads through wp-admin do not survive.** The must-use plugin `read-only-files.php` sends them to `/tmp/uploads`, where browsers cannot get them and where they are soon gone. Either commit media to `wp/wp-content/uploads/` (fine for a small, static set — `vercel.json` serves it) or configure WP Offload Media against S3 (`S3_KEY_ID` / `S3_ACCESS_KEY`, consumed by `AS3CF_SETTINGS` in `wp-config.php`).
 
-**Every file in `wp/` is copied to `/tmp` on each cold start.** File count is a direct latency cost. Do not ship plugins "just in case".
+**The function may have 250 MB**, and has about 225: PHP, WordPress and its compiled code, which takes more than twice the room of the source. Do not ship plugins "just in case". When Vercel refuses a deployment as too big, add folders that are hardly used to `rarelyUsed` in `util/build-wordpress.js`: PHP then compiles them when it needs them.
 
 **There is no mail program.** `wp_mail()` uses PHP `mail()`, which needs a sendmail binary. Until a mailbox is [set up](#3-mail), password resets, order confirmations and admin notifications silently go nowhere, and a password can only be changed in the database — see [Resetting a password](#resetting-a-password).
 
@@ -182,7 +184,7 @@ curl -sSLfO https://downloads.wordpress.org/plugin/wp-graphql.2.19.0.zip
 
 For custom plugins, find the original source repository. For premium plugins, use your licensed copy — archives of them are frequently incomplete, and they cannot be re-downloaded.
 
-**Leave behind everything that has no job on serverless:** backup plugins (Duplicator, WPvivid, All-in-One WP Migration), import tools once the import is done (WP All Import), and host-specific plugins. They are large, they slow every cold start, and their features do not work without a writable filesystem.
+**Leave behind everything that has no job on serverless:** backup plugins (Duplicator, WPvivid, All-in-One WP Migration), import tools once the import is done (WP All Import), and host-specific plugins. They are large, and their features do not work without a writable filesystem.
 
 Watch for **slug collisions**: a custom plugin in `wp-content/plugins/wishlist/` and the unrelated `wishlist` plugin on wordpress.org share a slug. Downloading by slug silently replaces your code.
 
@@ -339,12 +341,12 @@ curl -s -o /dev/null -D - 'https://<this deployment>/wp-json/wc/store/v1/product
 
 | Name | What it is |
 |---|---|
-| `load`, `files` | Only in the first answer of a new instance: loading the function's code, copying WordPress to `/tmp` |
-| `function` | The whole answer as the function sees it. In a first answer the part above `files` and `wordpress` is the start of PHP; later, waiting for a free process when more than five requests come to one instance |
+| `load`, `php` | Only in the first answer of a new instance: loading the function's code, starting PHP |
+| `function` | The whole answer as the function sees it. What it has above `wordpress` is waiting: for PHP to start in a first answer, later for a free process when more than five requests come to one instance |
 | `wordpress` | From the request reaching PHP until the answer is ready. Only for `GET` |
 | `database`, `connect` | The part of it spent on queries, with their number, and on connecting |
 
-**Trim the cold-start copy.** Removing two unused bundled themes and an inactive plugin took this deployment from 12,854 files to 10,629.
+**Cold starts.** Copying WordPress to `/tmp` and compiling it took a new instance three to four seconds. Both now happen when the deployment is built. If the first answer of an instance is slow again, look for "Compiled … files of WordPress" in the build log.
 
 **Cut autoloaded options.** Every request loads all of them. Dead plugins leave large ones behind:
 
@@ -389,7 +391,7 @@ Verify by reading the stored value back and checking it with `wp_check_password(
 
 ### Editing mu-plugins
 
-A parse error in `mu-plugins/` takes down the entire site including wp-admin, and `DISALLOW_FILE_MODS` means you cannot disable it from the dashboard. Always run `php -l` before pushing.
+A parse error in `mu-plugins/` takes down the entire site including wp-admin, and `DISALLOW_FILE_MODS` means you cannot disable it from the dashboard. The build compiles them, so Vercel refuses such a deployment and the previous one stays online. Mistakes that only show when the code runs still get through.
 
 ---
 

@@ -7,14 +7,17 @@ if (process.env.SERVERLESSWP_TESTING !== '1' || process.env.DATABASE !== 'wordpr
     throw new Error('Smoke tests require the disposable CI MySQL database.');
 }
 
-const root = path.resolve(__dirname, '..');
-fs.rmSync('/tmp/wp', { recursive: true, force: true });
-fs.cpSync(path.join(root, 'wp'), '/tmp/wp', { recursive: true });
-fs.writeFileSync('/tmp/wp/wp-content/mu-plugins/ci-smoke.php', `<?php
+// Pages for this test only, next to the function's copy of WordPress.
+const site = path.resolve(__dirname, '../node_modules/.wordpress');
+function add(name, content) {
+    process.on('exit', () => fs.rmSync(path.join(site, name), { force: true }));
+    fs.writeFileSync(path.join(site, name), content);
+}
+add('wp-content/mu-plugins/ci-smoke.php', `<?php
 add_filter('pre_wp_mail', '__return_true');
 add_filter('woocommerce_allow_tracking', '__return_false');
 `);
-fs.writeFileSync('/tmp/wp/ci-fixture.php', `<?php
+add('ci-fixture.php', `<?php
 if (getenv('SERVERLESSWP_TESTING') !== '1') { http_response_code(404); exit; }
 define('WP_INSTALLING', true);
 require __DIR__ . '/wp-load.php';
@@ -43,7 +46,7 @@ if (class_exists('WC_Install')) { WC_Install::create_tables(); }
 header('Content-Type: application/json');
 echo json_encode(['installed' => true, 'plugins' => get_option('active_plugins')]);
 `);
-fs.writeFileSync('/tmp/wp/ci-product.php', `<?php
+add('ci-product.php', `<?php
 if (getenv('SERVERLESSWP_TESTING') !== '1') { http_response_code(404); exit; }
 require __DIR__ . '/wp-load.php';
 WC_Install::install();
@@ -57,10 +60,11 @@ $product->set_virtual(true);
 $product->set_catalog_visibility('visible');
 $product->save();
 header('Content-Type: application/json');
-echo json_encode(['id' => $product->get_id(), 'version' => PHP_VERSION, 'uploadProgress' => ini_get('session.upload_progress.enabled')]);
+echo json_encode(['id' => $product->get_id(), 'version' => PHP_VERSION, 'uploadProgress' => ini_get('session.upload_progress.enabled'),
+  'uploads' => wp_upload_dir()]);
 `);
 
-fs.writeFileSync('/tmp/wp/ci-upload.php', `<?php
+add('ci-upload.php', `<?php
 if (getenv('SERVERLESSWP_TESTING') !== '1') { http_response_code(404); exit; }
 header('Content-Type: application/json');
 $file = $_FILES['file'] ?? null;
@@ -102,6 +106,9 @@ function status(response, expected) {
     const product = response.json();
     assert.equal(product.version, '8.3.36');
     assert.ok(!Number(product.uploadProgress));
+    assert.match(product.uploads.path, /^\/tmp\/uploads\/\d{4}\/\d\d$/);
+    assert.match(product.uploads.url, /\/wp-content\/uploads\/\d{4}\/\d\d$/);
+    assert.equal(product.uploads.error, false);
     console.log('PASS: WordPress install, plugins, PHP version and startup hardening');
     const boundary = 'ci-safe-upload-boundary';
     response = await request('/ci-upload.php', {

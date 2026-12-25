@@ -114,6 +114,13 @@ if (isset($_ENV['S3_KEY_ID']) && isset($_ENV['S3_ACCESS_KEY'])) {
 define('DISALLOW_FILE_EDIT', true );
 define('DISALLOW_FILE_MODS', true );
 
+// Nothing can be written next to WordPress, only to the temporary folder. By
+// default WordPress takes that as a sign that it has to change files over FTP.
+define('FS_METHOD', 'direct');
+
+// Vercel serves scripts and styles one by one, PHP does not have to join them.
+define('CONCATENATE_SCRIPTS', false);
+
 /* That's all, stop editing! Happy publishing. */
 
 /** Absolute path to the WordPress directory. */

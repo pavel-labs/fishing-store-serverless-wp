@@ -41,6 +41,8 @@ function install(root = path.resolve(__dirname, '..')) {
         }
         // The settings come from the repository, so changing one needs no new build of PHP.
         fs.copyFileSync(path.join(root, 'build/php/php.ini'), path.join(staging, 'php.ini'));
+        // A temporary folder is for its own user only, and the function runs as another one.
+        fs.chmodSync(staging, 0o755);
         fs.rmSync(target, { recursive: true, force: true });
         fs.renameSync(staging, target);
         console.log(`Installed verified PHP ${metadata.version}.`);
